@@ -1,5 +1,9 @@
 # Del chat al pedido sin errores
 
+### 👉 Demo interactiva: [adrianc1530.github.io/del-chat-al-pedido](https://adrianc1530.github.io/del-chat-al-pedido/)
+
+[![Demo: del chat de la venta al pedido verificado en Dropi](docs/preview.png)](https://adrianc1530.github.io/del-chat-al-pedido/)
+
 Una skill de Claude para vendedores de **Dropi Ecuador** que venden por Facebook Marketplace y WhatsApp con pago contra entrega. Pegas el chat de la venta y la skill lo convierte en un pedido de Dropi completo y verificado. Usa el [MCP oficial de Dropi](https://mcp.dropi.co/mcp).
 
 Proyecto para el **Hackatón MCP de Dropi 2026**.
