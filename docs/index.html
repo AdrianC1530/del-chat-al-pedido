@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Del chat al pedido sin errores</title>
+<meta name="description" content="Una skill de Claude que convierte el chat de una venta de Marketplace o WhatsApp en un pedido de Dropi Ecuador completo, verificado y con ganancia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3EFE6; --paper-2:#EAE4D7; --ink:#17150F; --ink-2:#4A463C; --ink-3:#7A7466;
+    --ok:#1E7A4C; --ok-bg:#DDEFE3; --warn:#B86A00; --warn-bg:#F8E7C8; --bad:#B8402B; --bad-bg:#F6DCD5;
+    --bubble:#FFFFFF; --bubble-me:#DCEFD6; --rule:#D6CEBD;
+    --display:"Bricolage Grotesque", system-ui, sans-serif;
+    --body:"Inter", system-ui, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* Hero */
+  header{padding:56px 0 24px}
+  .tag{font:500 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);display:inline-flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .demo>*,.install>*,.score>*,.traps>*,.flow>li{min-width:0}
+  .v{overflow-wrap:anywhere}
+  .tag i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+  h1{font:800 clamp(44px,8vw,104px)/.92 var(--display);letter-spacing:-.035em;margin:22px 0 0;max-width:13ch}
+  h1 s{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--bad);text-decoration-thickness:.09em}
+  .lede{font-size:clamp(18px,2.1vw,22px);line-height:1.45;color:var(--ink-2);max-width:46ch;margin:26px 0 0}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+  .btn{font:600 15px/1 var(--body);padding:14px 20px;border-radius:999px;text-decoration:none;border:1.5px solid var(--ink)}
+  .btn.primary{background:var(--ink);color:var(--paper)}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:focus-visible{outline:3px solid var(--ok);outline-offset:3px}
+
+  /* Demo */
+  .demo{display:grid;grid-template-columns:1fr 64px 1.15fr;gap:0;align-items:stretch;margin:56px 0 0}
+  .panel{border-radius:22px;padding:22px}
+  .panel h2{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:0 0 16px}
+  .chat{background:var(--paper-2)}
+  .msg{background:var(--bubble);border-radius:16px 16px 16px 4px;padding:10px 14px;margin:0 0 10px;max-width:92%;font-size:15px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+  .msg.me{background:var(--bubble-me);margin-left:auto;border-radius:16px 16px 4px 16px}
+  .msg small{display:block;font:500 11px/1.2 var(--mono);color:var(--ink-3);margin-bottom:4px}
+  mark{background:none;color:inherit;border-bottom:2px dashed var(--warn);padding:0 1px}
+  mark.bad{border-color:var(--bad)}
+  .arrow{display:flex;align-items:center;justify-content:center}
+  .arrow svg{width:40px;height:40px}
+  .ticket{background:#FFFDF8;border:1.5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);font-family:var(--mono);font-size:13.5px}
+  .row{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:9px 0;border-bottom:1px dashed var(--rule);align-items:baseline}
+  .row:last-of-type{border-bottom:0}
+  .k{color:var(--ink-3);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .v{font-weight:600;color:var(--ink)}
+  .note{display:inline-block;margin-left:6px;font:500 11.5px/1.3 var(--mono);padding:2px 7px;border-radius:6px;background:var(--ok-bg);color:var(--ok);white-space:normal}
+  .note.w{background:var(--warn-bg);color:var(--warn)}
+  .sum{margin-top:14px;padding-top:14px;border-top:1.5px solid var(--ink);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+  .sum b{font:700 22px/1 var(--display)}
+  .confirm{background:var(--ink);color:var(--paper);border-radius:8px;padding:8px 12px;font-weight:600}
+  .caption{font-size:13px;color:var(--ink-3);margin:18px 0 0;max-width:70ch}
+
+  .js .ticket .row,.js .ticket .sum{opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease}
+  .js .ticket.on .row,.js .ticket.on .sum{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.js .ticket .row,.js .ticket .sum{opacity:1;transform:none;transition:none}}
+
+  /* Numbers */
+  section{padding:88px 0 0}
+  h3{font:800 clamp(30px,4.4vw,52px)/1 var(--display);letter-spacing:-.025em;margin:0 0 14px;max-width:20ch}
+  .sub{color:var(--ink-2);max-width:60ch;margin:0}
+  .score{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:34px}
+  .bar{background:#FFFDF8;border:1.5px solid var(--ink);border-radius:18px;padding:20px}
+  .bar .lbl{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+  .bar .big{font:800 64px/1 var(--display);letter-spacing:-.03em;margin:12px 0 14px}
+  .cells{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+  .cells span{height:26px;border-radius:5px;background:var(--ok)}
+  .cells .p{background:var(--warn)}
+  .cells .x{background:var(--bad)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-top:12px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  .traps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:18px;overflow:hidden;margin-top:34px}
+  .trap{background:var(--paper);padding:20px}
+  .trap code{font:500 12.5px/1.4 var(--mono);background:var(--paper-2);padding:2px 6px;border-radius:5px}
+  .trap h4{font:700 18px/1.2 var(--display);margin:10px 0 6px}
+  .trap p{margin:0;color:var(--ink-2);font-size:14.5px}
+
+  /* Flow */
+  ol.flow{list-style:none;padding:0;margin:34px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:s}
+  .flow li{counter-increment:s;background:#FFFDF8;border:1px solid var(--rule);border-radius:16px;padding:18px 18px 16px}
+  .flow li::before{content:counter(s);font:800 28px/1 var(--display);color:var(--ink-3)}
+  .flow b{display:block;font:700 17px/1.25 var(--display);margin:8px 0 4px}
+  .flow p{margin:0;font-size:14px;color:var(--ink-2)}
+  .flow code{font:500 12px/1 var(--mono);color:var(--ok)}
+  .flow li.stop{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .flow li.stop p{color:#CFC8B8}
+  .flow li.stop::before{color:#8C8574}
+  .flow li.stop code{color:#9FDDB9}
+
+  /* Install */
+  .install{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:34px}
+  pre{margin:0;background:var(--ink);color:#EDE7D9;border-radius:16px;padding:20px;font:13px/1.6 var(--mono);overflow:auto}
+  pre .c{color:#9A937F}
+  .box{border:1px solid var(--rule);border-radius:16px;padding:20px;background:#FFFDF8}
+  .box h4{font:700 18px/1.2 var(--display);margin:0 0 10px}
+  .box ol{margin:0;padding-left:20px;color:var(--ink-2)}
+  .box code{font:500 13px var(--mono)}
+
+  footer{margin:96px 0 0;padding:28px 0 40px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--ink-3);font-size:14px}
+
+  @media (max-width:880px){
+    .demo{grid-template-columns:1fr}
+    .arrow{padding:10px 0}
+    .arrow svg{transform:rotate(90deg)}
+    .score,.install{grid-template-columns:1fr}
+    .traps{grid-template-columns:1fr 1fr}
+    ol.flow{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 18px}
+    header{padding-top:36px}
+    .traps,ol.flow{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr;gap:2px}
+    .bar .big{font-size:52px}
+    .ticket{box-shadow:5px 5px 0 var(--ink)}
+  }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+<div class="wrap">
+
+<header>
+  <span class="tag"><i></i>Skill de Claude · MCP de Dropi Ecuador · Hackatón 2026</span>
+  <h1>Del chat al pedido, <s>con errores</s> sin errores.</h1>
+  <p class="lede">Pegas el chat de una venta de Marketplace o WhatsApp. La skill valida cada dato con Dropi, revisa que el pedido deje ganancia y solo crea la orden cuando tú escribes <strong>CONFIRMAR</strong>.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/AdrianC1530/del-chat-al-pedido">Ver en GitHub</a>
+    <a class="btn" href="#instalar">Cómo instalarla</a>
+  </div>
+</header>
+
+<div class="demo" aria-label="Ejemplo de una corrida real">
+  <div class="panel chat">
+    <h2>Lo que manda el cliente</h2>
+    <div class="msg"><small>Cliente</small>buenas noches el limpiador a vapor</div>
+    <div class="msg me"><small>Vendedor</small>Buenas noches, $50 más envío, paga al recibir.</div>
+    <div class="msg"><small>Cliente</small>ya. Jorge Guamán, 0981127743, <mark class="bad">Riobamaba</mark>, av. Daniel León Borja y Duchicela, casa blanca de 2 pisos al lado de la panadería</div>
+    <div class="msg"><small>Lo que no se ve</small><mark>"limpiador a vapor"</mark> son 3 productos distintos en Dropi, y en <mark>"$50 más envío"</mark> el envío contra entrega cambia según lo que se cobra.</div>
+  </div>
+  <div class="arrow" aria-hidden="true">
+    <svg viewBox="0 0 40 40" fill="none" stroke="#17150F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h26M23 11l9 9-9 9"/></svg>
+  </div>
+  <div class="panel ticket" id="ticket">
+    <h2>Lo que llega a Dropi</h2>
+    <div class="row"><span class="k">Cliente</span><span class="v">Jorge Guamán · 098 112 7743 <span class="note">10 dígitos, empieza en 09</span></span></div>
+    <div class="row"><span class="k">Ciudad</span><span class="v">RIOBAMBA, Chimborazo <span class="note">Riobamaba → RIOBAMBA</span></span></div>
+    <div class="row"><span class="k">Dirección</span><span class="v">Av. Daniel León Borja y Duchicela, casa blanca de 2 pisos junto a la panadería</span></div>
+    <div class="row"><span class="k">Producto</span><span class="v">Limpiadora a vapor portable · id 128266 <span class="note w">3 candidatos: elige el vendedor</span></span></div>
+    <div class="row"><span class="k">Envío</span><span class="v">Gintracom $7.25 <span class="note">la más barata de 4</span></span></div>
+    <div class="row"><span class="k">Cobrar</span><span class="v">$57.25 <span class="note">recotizado con el total</span></span></div>
+    <div class="sum"><span>Ganancia <b>$20.00</b></span><span class="confirm">¿Creo el pedido? CONFIRMAR</span></div>
+  </div>
+</div>
+<p class="caption">Una corrida real de la prueba. Ciudad, productos y tarifas vienen del MCP de Dropi; el cliente es inventado. Si se carga a mano, Riobamaba no existe en Dropi y "$50 + envío" suele quedar en $50: el courier cobra de menos.</p>
+
+<section>
+  <h3>10 chats de prueba. 9 traían una trampa.</h3>
+  <p class="sub">Escribimos chats como los de todos los días y los pasamos por la skill con datos reales de Dropi, sin crear ninguna orden. La primera versión falló en lo que más cuesta; la versión final manejó bien todos.</p>
+  <div class="score">
+    <div class="bar">
+      <div class="lbl">Primera versión</div>
+      <div class="big">3 / 10</div>
+      <div class="cells" aria-label="3 bien, 4 a medias, 3 mal"><span></span><span></span><span></span><span class="p"></span><span class="p"></span><span class="p"></span><span class="p"></span><span class="x"></span><span class="x"></span><span class="x"></span></div>
+    </div>
+    <div class="bar">
+      <div class="lbl">Versión final</div>
+      <div class="big">10 / 10</div>
+      <div class="cells" aria-label="10 bien"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+  </div>
+  <div class="legend"><span><i style="background:var(--ok)"></i>bien</span><span><i style="background:var(--warn)"></i>a medias</span><span><i style="background:var(--bad)"></i>mal</span></div>
+
+  <div class="traps">
+    <div class="trap"><code>"$20 + envío"</code><h4>Cobro que no cuadra</h4><p>Suma el envío al valor a cobrar y vuelve a cotizar: el envío contra entrega sube con lo que se cobra.</p></div>
+    <div class="trap"><code>"a $12 con envío"</code><h4>Venta con pérdida</h4><p>Se detiene antes de escribirle al cliente y propone el precio mínimo ($18.75).</p></div>
+    <div class="trap"><code>"Santa Rosa, El Oro"</code><h4>Ciudad repetida</h4><p>Dropi tiene dos Santa Rosa en El Oro, con transportadoras distintas. Le pregunta al vendedor con la cotización de cada una.</p></div>
+    <div class="trap"><code>"+593 99 214 7781"</code><h4>Teléfono mal escrito</h4><p>Lo normaliza a 0992147781. Si es una secuencia como 0989123456, pide confirmarlo.</p></div>
+    <div class="trap"><code>"calle Bolívar"</code><h4>Dirección sin referencia</h4><p>Pide la calle secundaria y la referencia en un solo mensaje, listo para copiar.</p></div>
+    <div class="trap"><code>"Puerto Ayora"</code><h4>Galápagos</h4><p>Busca el cantón, cotiza y avisa al vendedor antes de comprometer la entrega.</p></div>
+  </div>
+</section>
+
+<section>
+  <h3>Cómo trabaja con el MCP de Dropi</h3>
+  <p class="sub">Nueve pasos, en este orden. La ganancia se revisa antes de escribirle al cliente, y la orden se crea al final y solo con la palabra del vendedor.</p>
+  <ol class="flow">
+    <li><b>Lee el chat</b><p>Arma la tabla del pedido y marca lo que falta o es dudoso.</p></li>
+    <li><b>Valida la ciudad</b><p>Corrige errores de tipeo y separa ciudades con el mismo nombre. <code>search_cities</code> <code>list_departments</code></p></li>
+    <li><b>Confirma el producto</b><p>Stock, variación y precio del proveedor. <code>list_products</code></p></li>
+    <li><b>Cotiza y calcula</b><p>Todas las transportadoras contra entrega, ordenadas, con la ganancia. <code>quote_shipping</code></p></li>
+    <li><b>Pide lo que falta</b><p>Un solo mensaje amable para el cliente.</p></li>
+    <li><b>Revisa al comprador</b><p>Semáforo de entrega y devolución, solo para el vendedor. <code>get_customer_fingerprint_profile</code></p></li>
+    <li><b>Confirma con el cliente</b><p>Mensaje con el total exacto a pagar al recibir.</p></li>
+    <li class="stop"><b>Crea la orden</b><p>Solo cuando el vendedor escribe CONFIRMAR. <code>create_order</code></p></li>
+    <li><b>Registra</b><p>Una fila por chat, sin nombres ni teléfonos, para medir.</p></li>
+  </ol>
+</section>
+
+<section id="instalar">
+  <h3>Instalarla</h3>
+  <p class="sub">Necesitas una cuenta de Dropi Ecuador y Claude.</p>
+  <div class="install">
+<pre><span class="c"># Claude Code: conectar el MCP de Dropi</span>
+claude mcp add --transport http dropi-mcp \
+  https://mcp.dropi.co/mcp -s user
+<span class="c"># dentro de Claude Code: /mcp → dropi-mcp → Authenticate</span>
+
+<span class="c"># instalar la skill</span>
+git clone https://github.com/AdrianC1530/del-chat-al-pedido
+cp -r del-chat-al-pedido/del-chat-al-pedido ~/.claude/skills/</pre>
+    <div class="box">
+      <h4>Claude en la web o el escritorio</h4>
+      <ol>
+        <li>Agrega el conector personalizado de Dropi con la URL <code>https://mcp.dropi.co/mcp</code> e inicia sesión.</li>
+        <li>Sube la carpeta <code>del-chat-al-pedido</code>, comprimida en .zip, en la sección de Skills.</li>
+        <li>Pega un chat de venta y escribe "pasa este pedido a Dropi".</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>Adrián Carrillo · Ecuador · Hackatón MCP de Dropi 2026</span>
+  <a href="https://github.com/AdrianC1530/del-chat-al-pedido">github.com/AdrianC1530/del-chat-al-pedido</a>
+</footer>
+
+</div>
+<script>
+  (function(){
+    var t=document.getElementById('ticket');
+    var rows=t.querySelectorAll('.row,.sum');
+    rows.forEach(function(r,i){r.style.transitionDelay=(i*140)+'ms'});
+    if(!('IntersectionObserver' in window)){t.classList.add('on');return}
+    var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){t.classList.add('on');io.disconnect()}},{threshold:.3});
+    io.observe(t);
+  })();
+</script>
+</body>
+</html>
